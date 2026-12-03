@@ -56,3 +56,95 @@ def get_applications():
     connection.close()
 
     return [dict(row) for row in rows]
+
+@app.patch("/applications/{application_id}")
+def update_application_status(
+    application_id: int,
+    status: str
+):
+    allowed_statuses = [
+        "applied",
+        "interview",
+        "rejected",
+        "selected"
+    ]
+
+    if status not in allowed_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid application status"
+        )
+
+    connection = get_connection()
+
+    cursor = connection.execute(
+        """
+        UPDATE applications
+        SET status = ?
+        WHERE id = ?
+        """,
+        (status, application_id)
+    )
+
+    connection.commit()
+
+    if cursor.rowcount == 0:
+        connection.close()
+        raise HTTPException(
+            status_code=404,
+            detail="Application not found"
+        )
+
+    connection.close()
+
+    return {"message": "Application updated"}
+
+
+@app.delete("/applications/{application_id}")
+def delete_application(application_id: int):
+
+    connection = get_connection()
+
+    cursor = connection.execute(
+        "DELETE FROM applications WHERE id = ?",
+        (application_id,)
+    )
+
+    connection.commit()
+
+    if cursor.rowcount == 0:
+        connection.close()
+        raise HTTPException(
+            status_code=404,
+            detail="Application not found"
+        )
+
+    connection.close()
+
+    return {"message": "Application deleted"}
+
+
+@app.get("/stats")
+def get_statistics():
+
+    connection = get_connection()
+
+    total = connection.execute(
+        "SELECT COUNT(*) FROM applications"
+    ).fetchone()[0]
+
+    results = connection.execute("""
+        SELECT status, COUNT(*) as count
+        FROM applications
+        GROUP BY status
+    """).fetchall()
+
+    connection.close()
+
+    return {
+        "total_applications": total,
+        "breakdown": {
+            row["status"]: row["count"]
+            for row in results
+        }
+    }
