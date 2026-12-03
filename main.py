@@ -1,22 +1,24 @@
 from fastapi import FastAPI
+from models import JobApplication
 
 app = FastAPI(
     title="Job Application Tracker",
     description="My first Python backend application"
 )
 
+applications = []
+    
+@app.post("/applications")
+def create_applications(application: JobApplication):
+    new_application = application.model_dump()
 
-@app.get("/")
-def home():
+    applications.append(new_application)
+
     return {
-        "message": "Welcome to Job Tracker API",
-        "status": "running"
+        "message": "Application created successfully",
+        "data": new_application
     }
-
-
-@app.get("/about")
-def about():
-    return {
-        "developer": "Python Learner",
-        "version": "1.0"
-    }
+    
+@app.get("/applications")
+def get_applications():
+    return applications
